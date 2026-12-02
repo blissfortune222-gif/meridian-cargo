@@ -14,7 +14,8 @@ import PageHeader from "@/components/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 
 const GRAPHQL_URL =
-  import.meta.env.VITE_GRAPHQL_URL || "http://localhost:4000/graphql";
+  import.meta.env.VITE_GRAPHQL_URL ||
+  "https://meridian-cargo-backend-o1ig.onrender.com/graphql";
 
 // Replace this with the actual MongoDB _id of your admin account.
 const ADMIN_USER_ID = "6b0f4bd3ef419025e45b82a5";

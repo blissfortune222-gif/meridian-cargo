@@ -15,7 +15,8 @@ import PageHeader from "@/components/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 
 const GRAPHQL_URL =
-  import.meta.env.VITE_GRAPHQL_URL || "http://localhost:4000/graphql";
+  import.meta.env.VITE_GRAPHQL_URL ||
+  "https://meridian-cargo-backend-o1ig.onrender.com/graphql";
 
 interface Message {
   id: string;
@@ -326,9 +327,7 @@ export default function AdminMessagesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Messages"
-      />
+      <PageHeader title="Messages" />
 
       {/* Summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

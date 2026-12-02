@@ -20,7 +20,8 @@ import Table, { type TableColumn } from "@/components/Table";
 import { Select } from "@/components/FormField";
 
 const GRAPHQL_URL =
-  import.meta.env.VITE_GRAPHQL_URL || "http://localhost:4000/graphql";
+  import.meta.env.VITE_GRAPHQL_URL ||
+  "https://meridian-cargo-backend-o1ig.onrender.com/graphql";
 
 type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
 type PaymentFilter = "all" | PaymentStatus;
