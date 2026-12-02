@@ -10,9 +10,11 @@ import {
 
 import type { User } from "@/types";
 
+// Local development uses the local backend.
+// Production uses the Vercel proxy.
 const GRAPHQL_URL =
   import.meta.env.VITE_GRAPHQL_URL ||
-  "https://meridian-cargo-backend-o1ig.onrender.com/graphql";
+  (import.meta.env.DEV ? "http://localhost:4000/graphql" : "/api/graphql");
 
 interface BackendUser {
   id: string;
@@ -56,7 +58,7 @@ interface GraphQLResponse<T> {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-// Send GraphQL requests to the backend.
+// Send GraphQL requests to the configured backend.
 async function graphqlRequest<T>(
   query: string,
   variables?: Record<string, unknown>,
@@ -75,7 +77,9 @@ async function graphqlRequest<T>(
         variables,
       }),
     });
-  } catch {
+  } catch (error) {
+    console.error("GraphQL connection failed:", error);
+
     throw new Error(
       "Unable to connect to Meridian Cargo. Please check your internet connection or server.",
     );
@@ -103,8 +107,7 @@ async function graphqlRequest<T>(
   return result.data;
 }
 
-// Convert the backend user into the frontend User type.
-// The backend is responsible for determining ADMIN or CUSTOMER.
+// Convert backend user into frontend User type.
 function toFrontendUser(backendUser: BackendUser): User {
   if (backendUser.role !== "ADMIN" && backendUser.role !== "CUSTOMER") {
     throw new Error("The server returned an invalid user role.");
@@ -276,7 +279,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       `);
     } finally {
-      // Clear the frontend session even if the server request fails.
       setUser(null);
     }
   }, []);

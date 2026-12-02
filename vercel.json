@@ -1,6 +1,11 @@
+
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    {
+      "source": "/api/graphql",
+      "destination": "https://meridian-cargo-backend-o1ig.onrender.com/graphql"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"
