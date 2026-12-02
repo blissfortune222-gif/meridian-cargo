@@ -1,7 +1,9 @@
 import { ApolloClient, HttpLink, InMemoryCache } from "@apollo/client";
 
 const httpLink = new HttpLink({
-  uri: import.meta.env.VITE_GRAPHQL_URL || "http://localhost:4000/graphql",
+  uri:
+    import.meta.env.VITE_GRAPHQL_URL ||
+    "https://meridian-cargo-backend-o1ig.onrender.com/graphql",
   credentials: "include",
 });
 
