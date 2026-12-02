@@ -23,8 +23,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { ShippingMethod } from "@/types";
 
 const GRAPHQL_URL =
-  import.meta.env.VITE_GRAPHQL_URL ||
-  "https://meridian-cargo-backend-o1ig.onrender.com/graphql";
+  import.meta.env.VITE_GRAPHQL_URL || "http://localhost:4000/graphql";
 
 const CREATE_PACKAGE_MUTATION = `
   mutation CreatePackage($input: CreatePackageInput!) {

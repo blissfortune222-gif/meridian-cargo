@@ -18,9 +18,7 @@ import StatusBadge from "@/components/StatusBadge";
 import { formatDate, formatDateTime } from "@/utils/format";
 import type { CargoPackage } from "@/types";
 
-const GRAPHQL_URL =
-  import.meta.env.VITE_GRAPHQL_URL ||
-  "https://meridian-cargo-backend-o1ig.onrender.com/graphql";
+const GRAPHQL_URL = import.meta.env.VITE_GRAPHQL_URL;
 
 const TRACK_PACKAGE_QUERY = `
   query TrackPackage($trackingNumber: String!) {

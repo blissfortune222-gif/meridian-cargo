@@ -20,8 +20,7 @@ import { useAuth } from "@/contexts/AuthContext";
 // Local development uses localhost.
 // Production uses the Vercel API proxy unless explicitly overridden.
 const GRAPHQL_URL =
-  import.meta.env.VITE_GRAPHQL_URL ||
-  "https://meridian-cargo-backend-o1ig.onrender.com/graphql";
+  import.meta.env.VITE_GRAPHQL_URL || "http://localhost:4000/graphql";
 const loginSchema = yup.object({
   email: yup
     .string()

@@ -25,9 +25,7 @@ import { usePackages } from "@/contexts/PackageContext";
 
 import { formatDate } from "@/utils/format";
 
-const GRAPHQL_URL =
-  import.meta.env.VITE_GRAPHQL_URL ||
-  "https://meridian-cargo-backend-o1ig.onrender.com/graphql";
+const GRAPHQL_URL = import.meta.env.VITE_GRAPHQL_URL;
 
 const UPDATE_PROFILE_MUTATION = `
   mutation UpdateProfile($input: UpdateProfileInput!) {
