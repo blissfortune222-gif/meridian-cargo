@@ -11,12 +11,13 @@ import {
   Ship,
   Eye,
   PackageOpen,
+  MapPin,
 } from "lucide-react";
 
 import PageHeader from "@/components/PageHeader";
-import StatCard from "@/components/StatCard";
 import Card from "@/components/Card";
 import Button from "@/components/Button";
+
 import { usePackages } from "@/contexts/PackageContext";
 import { USERS } from "@/data/mockData";
 import { formatCurrency, formatDate } from "@/utils/format";
@@ -27,42 +28,46 @@ type PackageWithCustomer = CargoPackage & {
   senderName?: string;
 };
 
-function getStatusStyle(status: string) {
-  const normalized = status.toLowerCase().replace(/[_-]/g, " ");
+function normalizeStatus(status: string) {
+  return status.toLowerCase().replace(/[_-]/g, " ");
+}
 
-  switch (normalized) {
+function getStatusStyle(status: string) {
+  switch (normalizeStatus(status)) {
     case "pending":
-      return "bg-amber-500/15 text-amber-300 border-amber-500/30";
+      return "border-amber-500/30 bg-amber-500/15 text-amber-300";
 
     case "confirmed":
-      return "bg-blue-500/15 text-blue-300 border-blue-500/30";
+      return "border-blue-500/30 bg-blue-500/15 text-blue-300";
 
     case "processing":
-      return "bg-purple-500/15 text-purple-300 border-purple-500/30";
+      return "border-purple-500/30 bg-purple-500/15 text-purple-300";
 
     case "in transit":
-      return "bg-cyan-500/15 text-cyan-300 border-cyan-500/30";
+      return "border-cyan-500/30 bg-cyan-500/15 text-cyan-300";
 
     case "arrived":
-      return "bg-indigo-500/15 text-indigo-300 border-indigo-500/30";
+      return "border-indigo-500/30 bg-indigo-500/15 text-indigo-300";
 
     case "delivered":
-      return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+      return "border-emerald-500/30 bg-emerald-500/15 text-emerald-300";
 
     case "cancelled":
-      return "bg-red-500/15 text-red-300 border-red-500/30";
+      return "border-red-500/30 bg-red-500/15 text-red-300";
 
     default:
-      return "bg-gray-500/15 text-gray-300 border-gray-500/30";
+      return "border-gray-500/30 bg-gray-500/15 text-gray-300";
   }
 }
 
 function getMethodStyle(method: string) {
-  if (method.toLowerCase() === "air") {
-    return "bg-sky-500/15 text-sky-300";
-  }
+  return method.toLowerCase() === "air"
+    ? "bg-sky-500/15 text-sky-300"
+    : "bg-indigo-500/15 text-indigo-300";
+}
 
-  return "bg-indigo-500/15 text-indigo-300";
+function shortLocation(location: string) {
+  return location?.split(",")[0]?.trim() || "Not available";
 }
 
 export default function AdminOverviewPage() {
@@ -73,21 +78,24 @@ export default function AdminOverviewPage() {
   const revenue = useMemo(
     () =>
       packages
-        .filter(
-          (p) => p.status.toLowerCase().replace(/[_-]/g, " ") !== "cancelled",
-        )
+        .filter((p) => normalizeStatus(p.status) !== "cancelled")
         .reduce((sum, p) => sum + (Number(p.estimatedCost) || 0), 0),
     [packages],
   );
 
-  const active = packages.filter((p) => {
-    const status = p.status.toLowerCase().replace(/[_-]/g, " ");
-    return !["delivered", "cancelled"].includes(status);
-  }).length;
+  const active = useMemo(
+    () =>
+      packages.filter((p) => {
+        const status = normalizeStatus(p.status);
+        return !["delivered", "cancelled"].includes(status);
+      }).length,
+    [packages],
+  );
 
-  const customerCount = new Set(
-    packages.map((p) => p.customerId).filter(Boolean),
-  ).size;
+  const customerCount = useMemo(
+    () => new Set(packages.map((p) => p.customerId).filter(Boolean)).size,
+    [packages],
+  );
 
   const recent = useMemo(
     () =>
@@ -104,8 +112,10 @@ export default function AdminOverviewPage() {
     const counts = new Map<string, number>();
 
     packages.forEach((p) => {
-      const status = p.status.replace(/_/g, " ");
-      counts.set(status, (counts.get(status) ?? 0) + 1);
+      const status = normalizeStatus(p.status);
+      const label = status.replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+      counts.set(label, (counts.get(label) ?? 0) + 1);
     });
 
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
@@ -128,80 +138,143 @@ export default function AdminOverviewPage() {
     },
   ];
 
+  const stats = [
+    {
+      label: "Total Shipments",
+      value: String(totalPackages),
+      description: "All registered packages",
+      icon: Package,
+    },
+    {
+      label: "Active Shipments",
+      value: String(active),
+      description: "Currently in progress",
+      icon: TrendingUp,
+    },
+    {
+      label: "Estimated Revenue",
+      value: formatCurrency(revenue),
+      description: "Excluding cancelled packages",
+      icon: DollarSign,
+    },
+    {
+      label: "Customers",
+      value: String(customerCount),
+      description: "Customers with shipments",
+      icon: Users,
+    },
+  ];
+
+  const getCustomerName = (pkg: CargoPackage) => {
+    const record = pkg as PackageWithCustomer;
+
+    return (
+      record.customerName ||
+      USERS.find((u) => String(u.id) === String(pkg.customerId))?.name ||
+      record.senderName ||
+      "Customer"
+    );
+  };
+
   return (
-    <div className="min-h-screen  font-medium space-y-8 text-blue-black 00">
-      {/* Page Header */}
+    <div className="min-w-0 space-y-6 text-[#102442] sm:space-y-8">
+      {/* PAGE HEADER */}
       <PageHeader
         title="Operations Overview"
         subtitle="Live snapshot of shipments, revenue and customers."
         actions={
-          <Button to="/admin/packages/new" variant="gold">
+          <Button
+            to="/admin/packages/new"
+            variant="gold"
+            className="w-full justify-center text-black shadow-md sm:w-auto">
             <Package className="h-4 w-4" />
             Create Package
           </Button>
         }
       />
 
-      {/* Statistics */}
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Total Shipments"
-          value={String(totalPackages)}
-          icon={Package}
-          accent
-        />
+      {/* STATISTICS */}
+      <section>
+        <div className="mb-4">
+          <h2 className="font-display text-lg font-bold text-[#102442]">
+            Business Overview
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Monitor your cargo operations at a glance.
+          </p>
+        </div>
 
-        <StatCard
-          label="Active Shipments"
-          value={String(active)}
-          icon={TrendingUp}
-        />
+        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
+          {stats.map((stat, index) => {
+            const Icon = stat.icon;
 
-        <StatCard
-          label="Estimated Revenue"
-          value={formatCurrency(revenue)}
-          icon={DollarSign}
-          accent
-        />
+            return (
+              <Card
+                key={stat.label}
+                className={`group min-w-0 overflow-hidden rounded-2xl border border-[#263F64] p-5 text-white shadow-lg transition duration-200 hover:-translate-y-1 hover:border-[#C6A15B] hover:shadow-xl sm:p-6 ${
+                  index % 2 === 0 ? "bg-[#091A32]" : "bg-[#102442]"
+                }`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-blue-100 sm:text-sm">
+                      {stat.label}
+                    </p>
 
-        <StatCard
-          label="Customers with Shipments"
-          value={String(customerCount)}
-          icon={Users}
-        />
-      </div>
+                    <h3 className="mt-3 break-words font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                      {stat.value}
+                    </h3>
 
-      {/* Main Dashboard */}
-      <div className="grid gap-6 xl:grid-cols-3">
-        {/* Latest Shipments */}
-        <Card className="border border-white/10 bg-[#111D30] p-5 sm:p-6 xl:col-span-2">
-          <div className="mb-6 flex items-center justify-between gap-3">
+                    <p className="mt-2 text-[11px] leading-relaxed text-blue-200 sm:text-xs">
+                      {stat.description}
+                    </p>
+                  </div>
+
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C6A15B]/30 bg-[#C6A15B]/15 text-[#E2BD78] transition group-hover:bg-[#C6A15B]/25 sm:h-12 sm:w-12">
+                    <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+                  </div>
+                </div>
+
+                <div className="mt-5 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full w-1/3 rounded-full bg-[#C6A15B]" />
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* MAIN DASHBOARD */}
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-3">
+        {/* LATEST SHIPMENTS */}
+        <Card className="min-w-0 overflow-hidden rounded-2xl border border-[#263F64] bg-[#091A32] p-4 text-white shadow-lg sm:p-6 xl:col-span-2">
+          <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
-              <h2 className="text-lg font-semibold text-white">
+              <h2 className="font-display text-xl font-bold text-white">
                 Latest Shipments
               </h2>
-              <p className="mt-1 text-sm text-gray-400">
-                Recently created cargo packages
+
+              <p className="mt-1 text-sm text-blue-200">
+                Recently created cargo packages.
               </p>
             </div>
 
             <Link
               to="/admin/packages"
-              className="flex shrink-0 items-center gap-2 text-sm font-medium text-[#D6B36A] hover:text-[#F0D18C]">
+              className="inline-flex w-fit shrink-0 items-center gap-2 text-sm font-bold text-[#E2BD78] transition hover:text-white">
               Manage all
-              <ArrowRight size={16} />
+              <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
           {recent.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-14 text-center">
-              <div className="mb-4 rounded-full bg-white/5 p-5">
-                <PackageOpen className="h-8 w-8 text-[#D6B36A]" />
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-[#142B4B] px-5 py-14 text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
+                <PackageOpen className="h-8 w-8 text-[#E2BD78]" />
               </div>
 
               <h3 className="font-semibold text-white">No shipments yet</h3>
 
-              <p className="mt-2 text-sm text-gray-400">
+              <p className="mt-2 text-sm text-blue-200">
                 Create your first package to see it here.
               </p>
 
@@ -211,112 +284,230 @@ export default function AdminOverviewPage() {
               </Button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[750px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-gray-400">
-                    <th className="px-3 py-4 font-medium">Tracking</th>
-                    <th className="px-3 py-4 font-medium">Customer</th>
-                    <th className="px-3 py-4 font-medium">Route</th>
-                    <th className="px-3 py-4 font-medium">Method</th>
-                    <th className="px-3 py-4 font-medium">Delivery</th>
-                    <th className="px-3 py-4 font-medium">Status</th>
-                    <th className="px-3 py-4 text-right font-medium">View</th>
-                  </tr>
-                </thead>
+            <>
+              {/* MOBILE AND TABLET CARDS */}
+              <div className="space-y-4 lg:hidden">
+                {recent.map((p) => (
+                  <div
+                    key={p.id}
+                    className="min-w-0 rounded-xl border border-[#365078] bg-[#142B4B] p-4 transition hover:border-[#C6A15B] sm:p-5">
+                    <div className="flex min-w-0 flex-col gap-4">
+                      <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                        <div className="min-w-0">
+                          <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-blue-200">
+                            Tracking Number
+                          </p>
 
-                <tbody>
-                  {recent.map((p) => {
-                    const record = p as PackageWithCustomer;
-
-                    const customer =
-                      record.customerName ||
-                      USERS.find((u) => String(u.id) === String(p.customerId))
-                        ?.name ||
-                      record.senderName ||
-                      "Customer";
-
-                    return (
-                      <tr
-                        key={p.id}
-                        className="border-b border-white/[0.06] transition-colors hover:bg-white/[0.04]">
-                        <td className="whitespace-nowrap px-3 py-4">
                           <Link
                             to={`/admin/packages/${p.id}`}
-                            className="font-mono text-xs font-semibold text-[#E4BD72] hover:text-white">
+                            className="break-all font-mono text-xs font-bold text-[#E2BD78] hover:underline sm:text-sm">
+                            {p.trackingNumber}
+                          </Link>
+                        </div>
+
+                        <span
+                          className={`inline-flex w-fit whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${getStatusStyle(
+                            p.status,
+                          )}`}>
+                          {normalizeStatus(p.status)}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">
+                            Customer
+                          </p>
+
+                          <p className="mt-1 break-words text-sm font-semibold text-white">
+                            {getCustomerName(p)}
+                          </p>
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">
+                            Method
+                          </p>
+
+                          <span
+                            className={`mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold ${getMethodStyle(
+                              p.method,
+                            )}`}>
+                            {p.method.toLowerCase() === "air" ? (
+                              <Plane className="h-3.5 w-3.5" />
+                            ) : (
+                              <Ship className="h-3.5 w-3.5" />
+                            )}
+                            {p.method.toUpperCase()} FREIGHT
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg border border-white/10 bg-[#0D203B] p-3">
+                        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-blue-200">
+                          Shipment Route
+                        </p>
+
+                        <div className="flex min-w-0 items-center gap-2">
+                          <MapPin className="h-4 w-4 shrink-0 text-[#E2BD78]" />
+
+                          <span className="min-w-0 break-words text-sm font-semibold text-white">
+                            {shortLocation(p.origin)}
+                          </span>
+
+                          <ArrowRight className="h-4 w-4 shrink-0 text-[#E2BD78]" />
+
+                          <span className="min-w-0 break-words text-sm font-semibold text-white">
+                            {shortLocation(p.destination)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">
+                            Estimated Delivery
+                          </p>
+
+                          <p className="mt-1 text-xs font-semibold text-white">
+                            {p.estimatedDelivery
+                              ? formatDate(p.estimatedDelivery)
+                              : "Not available"}
+                          </p>
+                        </div>
+
+                        <Link
+                          to={`/admin/packages/${p.id}`}
+                          className="inline-flex items-center gap-2 rounded-lg bg-[#C6A15B] px-4 py-2.5 text-xs font-bold text-[#102442] transition hover:bg-[#D9B875]">
+                          View Package
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* DESKTOP TABLE */}
+              <div className="hidden overflow-x-auto rounded-xl border border-[#365078] lg:block">
+                <table className="w-full min-w-[760px] border-collapse text-left">
+                  <thead>
+                    <tr className="bg-[#1A3459]">
+                      {[
+                        "Tracking",
+                        "Customer",
+                        "Route",
+                        "Method",
+                        "Delivery",
+                        "Status",
+                        "View",
+                      ].map((heading) => (
+                        <th
+                          key={heading}
+                          className="whitespace-nowrap border-b border-white/10 px-3 py-4 text-[10px] font-bold uppercase tracking-wider text-blue-100">
+                          {heading}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {recent.map((p) => (
+                      <tr
+                        key={p.id}
+                        className="border-b border-white/10 bg-[#102442] transition last:border-0 hover:bg-[#1A3459]">
+                        <td className="max-w-[140px] px-3 py-5">
+                          <Link
+                            to={`/admin/packages/${p.id}`}
+                            className="break-all font-mono text-xs font-bold text-[#E2BD78] hover:underline">
                             {p.trackingNumber}
                           </Link>
                         </td>
 
-                        <td className="px-3 py-4">
-                          <span className="text-sm font-medium text-white">
-                            {customer}
+                        <td className="max-w-[130px] px-3 py-5">
+                          <span className="break-words text-sm font-medium text-white">
+                            {getCustomerName(p)}
                           </span>
                         </td>
 
-                        <td className="whitespace-nowrap px-3 py-4">
-                          <div className="text-sm text-gray-200">
-                            {p.origin.split(",")[0]}
-                          </div>
-                          <div className="mt-1 flex items-center gap-1 text-xs text-gray-500">
-                            <ArrowRight size={12} />
-                            {p.destination.split(",")[0]}
+                        <td className="px-3 py-5">
+                          <div className="min-w-[130px]">
+                            <p className="text-xs font-semibold text-white">
+                              {shortLocation(p.origin)}
+                            </p>
+
+                            <p className="mt-1 flex items-center gap-1 text-xs text-blue-200">
+                              <ArrowRight className="h-3 w-3 text-[#E2BD78]" />
+                              {shortLocation(p.destination)}
+                            </p>
                           </div>
                         </td>
 
-                        <td className="px-3 py-4">
+                        <td className="px-3 py-5">
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ${getMethodStyle(
+                            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ${getMethodStyle(
                               p.method,
                             )}`}>
                             {p.method.toLowerCase() === "air" ? (
-                              <Plane size={13} />
+                              <Plane className="h-3.5 w-3.5" />
                             ) : (
-                              <Ship size={13} />
+                              <Ship className="h-3.5 w-3.5" />
                             )}
                             {p.method.toUpperCase()}
                           </span>
                         </td>
 
-                        <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-300">
-                          {formatDate(p.estimatedDelivery)}
+                        <td className="whitespace-nowrap px-3 py-5 text-xs text-blue-100">
+                          {p.estimatedDelivery
+                            ? formatDate(p.estimatedDelivery)
+                            : "Not available"}
                         </td>
 
-                        <td className="px-3 py-4">
+                        <td className="px-3 py-5">
                           <span
                             className={`inline-flex whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${getStatusStyle(
                               p.status,
                             )}`}>
-                            {p.status.replace(/_/g, " ")}
+                            {normalizeStatus(p.status)}
                           </span>
                         </td>
 
-                        <td className="px-3 py-4 text-right">
+                        <td className="px-3 py-5 text-right">
                           <Link
                             to={`/admin/packages/${p.id}`}
                             title="View package"
-                            className="inline-flex rounded-lg border border-white/10 p-2 text-gray-300 transition-colors hover:border-[#D6B36A]/50 hover:bg-[#D6B36A]/10 hover:text-[#E4BD72]">
-                            <Eye size={16} />
+                            className="inline-flex rounded-lg border border-white/10 p-2 text-blue-100 transition hover:border-[#C6A15B]/50 hover:bg-[#C6A15B]/10 hover:text-[#E2BD78]">
+                            <Eye className="h-4 w-4" />
                           </Link>
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </Card>
 
-        {/* Right Column */}
-        <div className="space-y-6">
-          {/* Fleet Mix */}
-          <Card className="border border-white/10 bg-[#111D30] p-6">
-            <h2 className="text-lg font-semibold text-white">Fleet Mix</h2>
+        {/* RIGHT COLUMN */}
+        <div className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-1">
+          {/* FLEET MIX */}
+          <Card className="min-w-0 rounded-2xl border border-[#263F64] bg-[#102442] p-5 text-white shadow-lg sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">
+                  Fleet Mix
+                </h2>
 
-            <p className="mt-1 text-sm text-gray-400">
-              Shipment distribution by transport
-            </p>
+                <p className="mt-1 text-xs text-blue-200">
+                  Shipment distribution by transport.
+                </p>
+              </div>
+
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C6A15B]/30 bg-[#C6A15B]/15">
+                <Ship className="h-5 w-5 text-[#E2BD78]" />
+              </div>
+            </div>
 
             <div className="mt-6 space-y-6">
               {fleet.map((item) => {
@@ -332,14 +523,14 @@ export default function AdminOverviewPage() {
 
                 return (
                   <div key={item.key}>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-3">
                       <span
-                        className={`flex items-center gap-2 text-sm font-medium ${item.text}`}>
-                        <Icon size={18} />
+                        className={`flex items-center gap-2 text-sm font-semibold ${item.text}`}>
+                        <Icon className="h-5 w-5" />
                         {item.label}
                       </span>
 
-                      <span className="font-semibold text-white">{count}</span>
+                      <span className="font-bold text-white">{count}</span>
                     </div>
 
                     <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
@@ -349,7 +540,7 @@ export default function AdminOverviewPage() {
                       />
                     </div>
 
-                    <p className="mt-2 text-right text-xs text-gray-500">
+                    <p className="mt-2 text-right text-xs text-blue-200">
                       {percentage}% of shipments
                     </p>
                   </div>
@@ -358,40 +549,62 @@ export default function AdminOverviewPage() {
             </div>
           </Card>
 
-          {/* Status Breakdown */}
-          <Card className="border border-white/10 bg-[#111D30] p-6">
-            <h2 className="text-lg font-semibold text-white">
-              Status Breakdown
-            </h2>
+          {/* STATUS BREAKDOWN */}
+          <Card className="min-w-0 rounded-2xl border border-[#263F64] bg-[#102442] p-5 text-white shadow-lg sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">
+                  Status Breakdown
+                </h2>
 
-            <p className="mt-1 text-sm text-gray-400">
-              Current shipment progress
-            </p>
+                <p className="mt-1 text-xs text-blue-200">
+                  Current shipment progress.
+                </p>
+              </div>
+
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C6A15B]/30 bg-[#C6A15B]/15">
+                <TrendingUp className="h-5 w-5 text-[#E2BD78]" />
+              </div>
+            </div>
 
             {byStatus.length === 0 ? (
-              <p className="py-8 text-center text-sm text-gray-500">
-                No shipment statuses available.
-              </p>
+              <div className="mt-5 rounded-xl border border-dashed border-white/15 bg-[#172F52] px-4 py-8 text-center">
+                <PackageOpen className="mx-auto h-8 w-8 text-[#E2BD78]" />
+
+                <p className="mt-3 text-sm font-medium text-blue-100">
+                  No shipment statuses available.
+                </p>
+              </div>
             ) : (
               <div className="mt-5 space-y-4">
                 {byStatus.map(([status, count]) => (
                   <div
                     key={status}
-                    className="flex items-center justify-between gap-3">
+                    className="flex items-center justify-between gap-3 border-b border-white/10 pb-3 last:border-0 last:pb-0">
                     <span
-                      className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${getStatusStyle(
+                      className={`inline-flex max-w-[80%] rounded-full border px-3 py-1 text-xs font-semibold ${getStatusStyle(
                         status,
                       )}`}>
                       {status}
                     </span>
 
-                    <span className="text-sm font-semibold tabular-nums text-white">
+                    <span className="text-sm font-bold tabular-nums text-white">
                       {count}
                     </span>
                   </div>
                 ))}
               </div>
             )}
+
+            <div className="mt-6 flex items-center justify-between border-t border-white/15 pt-4">
+              <span className="text-xs font-semibold text-blue-100">
+                Total Shipments
+              </span>
+
+              <span className="text-sm font-extrabold text-[#E2BD78]">
+                {totalPackages}
+              </span>
+            </div>
           </Card>
         </div>
       </div>
