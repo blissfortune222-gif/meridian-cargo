@@ -1,180 +1,294 @@
-import { useState } from 'react';
-import { Building2, Bell, Globe, CreditCard, ShieldCheck, CheckCircle2 } from 'lucide-react';
-import PageHeader from '@/components/PageHeader';
-import Card from '@/components/Card';
-import Button from '@/components/Button';
-import { Input, Select } from '@/components/FormField';
-import { useAuth } from '@/contexts/AuthContext';
+import { useEffect, useState } from "react";
+import {
+  UserRound,
+  ShieldCheck,
+  CheckCircle2,
+  Save,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
 
-const sections = [
-  { id: 'company', label: 'Company', icon: Building2 },
-  { id: 'operations', label: 'Operations', icon: Globe },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'billing', label: 'Billing', icon: CreditCard },
-] as const;
+import PageHeader from "@/components/PageHeader";
+import Card from "@/components/Card";
+import Button from "@/components/Button";
+import { Input } from "@/components/FormField";
+import { useAuth } from "@/contexts/AuthContext";
+
+const GRAPHQL_URL =
+  import.meta.env.VITE_GRAPHQL_URL || "http://localhost:4000/graphql";
+
+interface ProfileDetails {
+  name: string;
+  email: string;
+  phone: string;
+  country: string;
+}
+
+const UPDATE_PROFILE_MUTATION = `
+  mutation UpdateProfile($input: UpdateProfileInput!) {
+    updateProfile(input: $input) {
+      id
+      name
+      email
+      phone
+      country
+      role
+    }
+  }
+`;
 
 export default function AdminSettingsPage() {
-  const { user } = useAuth();
-  const [tab, setTab] = useState<(typeof sections)[number]['id']>('company');
-  const [saved, setSaved] = useState(false);
-  const [company, setCompany] = useState({
-    name: 'Meridian Cargo International',
-    email: 'bookings@meridiancargo.com',
-    phone: '+1 212 555 0184',
-    address: '440 Harbor Point Drive, New York, NY 10013',
-  });
-  const [ops, setOps] = useState({
-    defaultOrigin: 'New York, United States',
-    airRate: '8.50',
-    seaRate: '2.40',
-    handlingFee: '25.00',
-  });
-  const [notify, setNotify] = useState({
-    newBooking: true,
-    statusChange: true,
-    customerMessage: true,
-    weeklyDigest: false,
-  });
-  const [billing, setBilling] = useState({
-    currency: 'USD',
-    taxId: 'US-98-4471205',
-    invoicePrefix: 'MC-INV',
-    paymentTerms: '14',
+  const { user, refreshUser } = useAuth();
+
+  const [details, setDetails] = useState<ProfileDetails>({
+    name: user?.name ?? "",
+    email: user?.email ?? "",
+    phone: user?.phone ?? "",
+    country: user?.country ?? "",
   });
 
-  const save = (e: React.FormEvent) => {
+  const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setDetails({
+      name: user?.name ?? "",
+      email: user?.email ?? "",
+      phone: user?.phone ?? "",
+      country: user?.country ?? "",
+    });
+  }, [user]);
+
+  const handleChange =
+    (key: keyof ProfileDetails) => (e: React.ChangeEvent<HTMLInputElement>) => {
+      setDetails((current) => ({
+        ...current,
+        [key]: e.target.value,
+      }));
+
+      setSaved(false);
+      setError("");
+    };
+
+  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+
+    setLoading(true);
+    setSaved(false);
+    setError("");
+
+    try {
+      const response = await fetch(GRAPHQL_URL, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          query: UPDATE_PROFILE_MUTATION,
+          variables: {
+            input: {
+              name: details.name.trim(),
+              phone: details.phone.trim(),
+              country: details.country.trim(),
+            },
+          },
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || result.errors?.length) {
+        throw new Error(
+          result.errors?.[0]?.message || "Unable to update your profile.",
+        );
+      }
+
+      if (!result.data?.updateProfile) {
+        throw new Error("Profile update failed. Please try again.");
+      }
+
+      await refreshUser();
+      setSaved(true);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while saving your details.",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const set =
-    <T extends Record<string, string>>(setter: React.Dispatch<React.SetStateAction<T>>) =>
-    (key: keyof T) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      setter((f) => ({ ...f, [key]: e.target.value }));
-
-  const inputCls = '!border-white/10 !bg-charcoal-800 !text-white placeholder:!text-navy-400';
-
-  const toggle = (key: keyof typeof notify) =>
-    setNotify((n) => ({ ...n, [key]: !n[key] }));
+  // Force white text and white placeholders.
+  const inputCls = `
+    !w-full
+    !border-white/15
+    !bg-[#101B2D]
+    !text-white
+    !caret-white
+    placeholder:!text-white
+    placeholder:!opacity-100
+    focus:!border-[#C6A15B]
+    focus:!ring-1
+    focus:!ring-[#C6A15B]/30
+    disabled:!text-white/70
+    disabled:!opacity-100
+  `;
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-5xl space-y-6 pb-10">
       <PageHeader
-        title="Admin Settings"
-        subtitle={`Signed in as ${user?.name ?? 'Administrator'} · configuration for the operations console.`}
+        title="Administrator Profile"
+        subtitle="Manage your administrator account information."
       />
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {sections.map((s) => (
-          <button
-            key={s.id}
-            onClick={() => setTab(s.id)}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
-              tab === s.id
-                ? 'bg-gold-500/15 text-gold-400 ring-1 ring-gold-500/30'
-                : 'text-navy-300 hover:bg-white/5 hover:text-white'
-            }`}
-          >
-            <s.icon className="h-4 w-4" /> {s.label}
-          </button>
-        ))}
+      {/* Profile Header */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#C6A15B]/20 bg-gradient-to-br from-[#17263B] via-[#101B2D] to-[#0B1422] p-5 sm:p-7">
+        <div className="absolute -right-12 -top-16 h-48 w-48 rounded-full bg-[#C6A15B]/10 blur-3xl" />
+
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#C6A15B]/30 bg-[#C6A15B]/10">
+            <UserRound className="h-8 w-8 text-[#E5C47D]" />
+          </div>
+
+          <div className="min-w-0">
+            <h2 className="break-words font-display text-xl font-semibold text-white sm:text-2xl">
+              {details.name || "Administrator"}
+            </h2>
+
+            <p className="mt-1 break-all text-sm text-slate-300">
+              {details.email || "No email available"}
+            </p>
+
+            <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="text-xs font-medium text-emerald-400">
+                Administrator Account
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <form onSubmit={save} className="max-w-3xl">
-        {tab === 'company' && (
-          <Card className="border-white/5 bg-charcoal-900 p-6 sm:p-8">
-            <h2 className="font-display text-lg font-semibold text-white">Company Details</h2>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
-              <Input id="set-name" label="Company Name" value={company.name} onChange={set(setCompany)('name')} className={inputCls} />
-              <Input id="set-email" label="Bookings Email" type="email" value={company.email} onChange={set(setCompany)('email')} className={inputCls} />
-              <Input id="set-phone" label="Phone" value={company.phone} onChange={set(setCompany)('phone')} className={inputCls} />
-              <Input id="set-addr" label="Head Office Address" value={company.address} onChange={set(setCompany)('address')} className={inputCls} />
-            </div>
-          </Card>
-        )}
+      {/* Administrator Information */}
+      <Card className="overflow-hidden border border-white/[0.07] bg-[#17263B] p-0 shadow-xl shadow-black/10">
+        <div className="border-b border-white/[0.07] px-5 py-5 sm:px-8">
+          <h3 className="font-display text-lg font-semibold text-white">
+            Personal Information
+          </h3>
 
-        {tab === 'operations' && (
-          <Card className="border-white/5 bg-charcoal-900 p-6 sm:p-8">
-            <h2 className="font-display text-lg font-semibold text-white">Rate Card & Defaults</h2>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
-              <Select id="set-org" label="Default Origin" value={ops.defaultOrigin} onChange={set(setOps)('defaultOrigin')} className={inputCls}>
-                {['New York, United States', 'London, United Kingdom', 'Lagos, Nigeria', 'Milan, Italy'].map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </Select>
-              <Input id="set-air" label="Air Rate (per kg, USD)" type="number" step="0.01" value={ops.airRate} onChange={set(setOps)('airRate')} className={inputCls} />
-              <Input id="set-sea" label="Sea Rate (per kg, USD)" type="number" step="0.01" value={ops.seaRate} onChange={set(setOps)('seaRate')} className={inputCls} />
-              <Input id="set-hand" label="Handling Fee (USD)" type="number" step="0.01" value={ops.handlingFee} onChange={set(setOps)('handlingFee')} className={inputCls} />
-            </div>
-          </Card>
-        )}
-
-        {tab === 'notifications' && (
-          <Card className="border-white/5 bg-charcoal-900 p-6 sm:p-8">
-            <h2 className="font-display text-lg font-semibold text-white">Notification Preferences</h2>
-            <ul className="mt-6 divide-y divide-white/5">
-              {(
-                [
-                  { key: 'newBooking', label: 'New booking received', desc: 'Email when a customer creates a package.' },
-                  { key: 'statusChange', label: 'Status change alerts', desc: 'Notify the operations channel on every status update.' },
-                  { key: 'customerMessage', label: 'Customer messages', desc: 'Alert when a customer sends a chat message.' },
-                  { key: 'weeklyDigest', label: 'Weekly digest', desc: 'Summary of shipments and revenue every Monday.' },
-                ] as const
-              ).map((row) => (
-                <li key={row.key} className="flex items-center justify-between gap-4 py-4">
-                  <div>
-                    <p className="text-sm font-medium text-white">{row.label}</p>
-                    <p className="text-xs text-navy-400">{row.desc}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => toggle(row.key)}
-                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-                      notify[row.key] ? 'bg-gold-500' : 'bg-white/10'
-                    }`}
-                    aria-label={`Toggle ${row.label}`}
-                  >
-                    <span
-                      className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
-                        notify[row.key] ? 'left-[22px]' : 'left-0.5'
-                      }`}
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-
-        {tab === 'billing' && (
-          <Card className="border-white/5 bg-charcoal-900 p-6 sm:p-8">
-            <h2 className="font-display text-lg font-semibold text-white">Billing & Invoicing</h2>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
-              <Select id="set-cur" label="Invoice Currency" value={billing.currency} onChange={set(setBilling)('currency')} className={inputCls}>
-                {['USD', 'EUR', 'GBP'].map((c) => <option key={c}>{c}</option>)}
-              </Select>
-              <Input id="set-tax" label="Tax ID / VAT" value={billing.taxId} onChange={set(setBilling)('taxId')} className={inputCls} />
-              <Input id="set-pre" label="Invoice Prefix" value={billing.invoicePrefix} onChange={set(setBilling)('invoicePrefix')} className={inputCls} />
-              <Input id="set-terms" label="Payment Terms (days)" type="number" value={billing.paymentTerms} onChange={set(setBilling)('paymentTerms')} className={inputCls} />
-            </div>
-            <p className="mt-5 flex items-center gap-2 text-xs text-navy-400">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              Payments are visual-only in this build — no processor is connected.
-            </p>
-          </Card>
-        )}
-
-        <div className="mt-6 flex items-center gap-4">
-          <Button type="submit" variant="gold">Save Settings</Button>
-          {saved && (
-            <span className="flex items-center gap-1.5 text-sm font-medium text-emerald-400">
-              <CheckCircle2 className="h-4 w-4" /> Settings saved
-            </span>
-          )}
+          <p className="mt-1 text-sm text-slate-300">
+            Update your administrator contact information.
+          </p>
         </div>
-      </form>
+
+        <form onSubmit={handleSave} className="p-5  text-white sm:p-8">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="min-w-0">
+              <Input
+                id="admin-name"
+                label="Full Name"
+                placeholder="Enter your full name"
+                value={details.name}
+                onChange={handleChange("name")}
+                className={inputCls}
+                required
+              />
+            </div>
+
+            <div className="min-w-0">
+              <Input
+                id="admin-email"
+                label="Email Address"
+                type="email"
+                placeholder="Your email address"
+                value={details.email}
+                className={inputCls}
+                disabled
+              />
+            </div>
+
+            <div className="min-w-0">
+              <Input
+                id="admin-phone"
+                label="Phone Number"
+                type="tel"
+                placeholder="Enter your phone number"
+                value={details.phone}
+                onChange={handleChange("phone")}
+                className={inputCls}
+              />
+            </div>
+
+            <div className="min-w-0">
+              <Input
+                id="admin-country"
+                label="Country"
+                placeholder="Enter your country"
+                value={details.country}
+                onChange={handleChange("country")}
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          {/* Account Security */}
+          <div className="mt-8 rounded-xl border border-white/[0.07] bg-[#101B2D] p-4 sm:p-5">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#C6A15B]/10">
+                <ShieldCheck className="h-5 w-5 text-[#E5C47D]" />
+              </div>
+
+              <div className="min-w-0">
+                <h4 className="text-sm font-semibold text-white">
+                  Account Security
+                </h4>
+
+                <p className="mt-1 text-xs leading-5 text-slate-300">
+                  Your administrator account is protected by Meridian Cargo
+                  authentication. Only authorized administrators can access
+                  administration features.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Feedback */}
+          <div className="mt-6 min-h-6">
+            {saved && (
+              <p className="flex items-center gap-2 text-sm font-medium text-emerald-400">
+                <CheckCircle2 className="h-4 w-4" />
+                Profile updated successfully.
+              </p>
+            )}
+
+            {error && (
+              <p className="flex items-center gap-2 text-sm font-medium text-red-400">
+                <AlertCircle className="h-4 w-4" />
+                {error}
+              </p>
+            )}
+          </div>
+
+          {/* Save Button */}
+          <div className="mt-5 flex flex-col gap-4 border-t border-white/[0.07] pt-6 sm:flex-row sm:items-center sm:justify-end">
+            <Button type="submit" variant="gold" disabled={loading}>
+              <span className="flex items-center justify-center gap-2">
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+
+                {loading ? "Saving..." : "Save Changes"}
+              </span>
+            </Button>
+          </div>
+        </form>
+      </Card>
     </div>
   );
 }

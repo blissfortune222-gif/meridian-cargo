@@ -1,13 +1,13 @@
-export type ShippingMethod = 'air' | 'sea';
+export type ShippingMethod = "AIR" | "SEA";
 
 export type PackageStatus =
-  | 'Pending'
-  | 'Confirmed'
-  | 'Processing'
-  | 'In Transit'
-  | 'Arrived'
-  | 'Delivered'
-  | 'Cancelled';
+  | "Pending"
+  | "Confirmed"
+  | "Processing"
+  | "In Transit"
+  | "Arrived"
+  | "Delivered"
+  | "Cancelled";
 
 export interface User {
   id: string;
@@ -16,7 +16,7 @@ export interface User {
   company?: string;
   phone?: string;
   country: string;
-  role: 'customer' | 'admin';
+  role: "customer" | "admin";
   createdAt: string;
 }
 
@@ -24,7 +24,7 @@ export interface PackageDimensions {
   length: number;
   width: number;
   height: number;
-  unit: 'cm';
+  unit: "cm";
 }
 
 export interface ShipmentEvent {
@@ -61,7 +61,7 @@ export interface CargoPackage {
 export interface ChatMessage {
   id: string;
   conversationId: string;
-  sender: 'customer' | 'admin';
+  sender: "customer" | "admin";
   body: string;
   timestamp: string;
 }
