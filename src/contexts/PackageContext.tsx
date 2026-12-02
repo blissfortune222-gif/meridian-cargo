@@ -97,8 +97,9 @@ const PackageContext = createContext<PackageContextValue | null>(null);
 
 const GRAPHQL_URL =
   import.meta.env.VITE_GRAPHQL_URL ||
-  (import.meta.env.DEV ? "http://localhost:4000/graphql" : "/api/graphqL");
-
+  (import.meta.env.DEV
+    ? "http://localhost:4000/graphql"
+    : "https://meridian-cargo-backend-o1ig.onrender.com/graphql");
 // =====================================================
 // DATE VALIDATION
 // =====================================================
