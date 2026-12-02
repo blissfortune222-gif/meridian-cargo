@@ -170,26 +170,6 @@ export default function HomePage() {
                 Track Shipment
               </Button>
             </div>
-
-            {/* Compact tracking input */}
-            <form
-              onSubmit={handleTrack}
-              className="mt-10 flex max-w-lg items-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] p-2 backdrop-blur-sm">
-              <Search className="ml-2 h-4 w-4 shrink-0 text-gold-400" />
-              <input
-                value={trackNumber}
-                onChange={(e) => setTrackNumber(e.target.value)}
-                placeholder="Enter tracking number, e.g. MC-4821-AX91"
-                className="w-full flex-1 bg-transparent py-2.5 text-sm text-white placeholder:text-navy-300 focus:outline-none"
-              />
-              <Button
-                type="submit"
-                variant="gold"
-                size="md"
-                className="shrink-0">
-                Track
-              </Button>
-            </form>
           </div>
 
           {/* Editorial stat panel */}
