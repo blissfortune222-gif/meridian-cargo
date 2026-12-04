@@ -94,9 +94,13 @@ interface ResumePackageRouteResponse {
 // =====================================================
 
 const PackageContext = createContext<PackageContextValue | null>(null);
+const configuredGraphQLUrl = import.meta.env.VITE_GRAPHQL_URL?.trim();
 
-const GRAPHQL_URL = "http://localhost:4000/graphql";
-
+const GRAPHQL_URL = configuredGraphQLUrl
+  ? `${configuredGraphQLUrl.replace(/\/+$/, "").replace(/\/graphql$/i, "")}/graphql`
+  : import.meta.env.DEV
+    ? "http://localhost:4000/graphql"
+    : "/api/graphql";
 // =====================================================
 // DATE VALIDATION
 // =====================================================
@@ -300,23 +304,32 @@ async function graphqlRequest<T>(
 // =====================================================
 
 export function PackageProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const [packages, setPackages] = useState<PackageWithRoute[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const customerId = user?.id ? String(user.id) : "";
-  const isAdmin = user?.role?.toLowerCase() === "admin";
+  // const customerId = user?.id ? String(user.id) : "";
+  // const isAdmin = user?.role?.toLowerCase() === "admin";
 
   // ===================================================
   // FETCH PACKAGES
   // ===================================================
 
   const refreshPackages = useCallback(async () => {
-    if (!customerId) {
+    // Wait until AuthContext finishes restoring the session.
+    if (authLoading) {
+      console.log("[PackageContext] Waiting for authentication restoration...");
+
+      setLoading(true);
+      return;
+    }
+
+    // No authenticated user after session restoration.
+    if (!user?.id) {
       console.warn(
-        "[PackageContext] No authenticated user ID. Packages not requested.",
+        "[PackageContext] No authenticated user. Packages not requested.",
       );
 
       setPackages([]);
@@ -325,29 +338,32 @@ export function PackageProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    const authenticatedUserId = String(user.id);
+    const admin = user.role?.toLowerCase() === "admin";
+
     console.group("[PackageContext] Loading packages");
 
     console.log("Authenticated user:", user);
-    console.log("Authenticated user ID:", customerId);
-    console.log("Authenticated role:", user?.role);
-    console.log("Is administrator:", isAdmin);
+    console.log("Authenticated user ID:", authenticatedUserId);
+    console.log("Authenticated role:", user.role);
+    console.log("Is administrator:", admin);
 
     setLoading(true);
     setError(null);
 
     try {
       const query = `
-        query GetPackages($page: Int, $limit: Int) {
-          packages(page: $page, limit: $limit) {
-            items {
-              ${PACKAGE_FIELDS}
-            }
-            total
-            page
-            limit
+      query GetPackages($page: Int, $limit: Int) {
+        packages(page: $page, limit: $limit) {
+          items {
+            ${PACKAGE_FIELDS}
           }
+          total
+          page
+          limit
         }
-      `;
+      }
+    `;
 
       const result = await graphqlRequest<PackagePageResponse>(query, {
         page: 1,
@@ -366,18 +382,17 @@ export function PackageProvider({ children }: { children: ReactNode }) {
           id: pkg.id,
           trackingNumber: pkg.trackingNumber,
           customerId: pkg.customerId,
-          loggedInUserId: customerId,
-          belongsToUser: pkg.customerId === customerId,
+          loggedInUserId: authenticatedUserId,
+          belongsToUser: pkg.customerId === authenticatedUserId,
           status: pkg.status,
-          routeProgress: pkg.routeProgress,
-          routeStatus: pkg.routeStatus,
-          routeDurationMs: pkg.routeDurationMs,
         })),
       );
 
-      const visiblePackages = isAdmin
+      const visiblePackages = admin
         ? normalizedPackages
-        : normalizedPackages.filter((pkg) => pkg.customerId === customerId);
+        : normalizedPackages.filter(
+            (pkg) => pkg.customerId === authenticatedUserId,
+          );
 
       console.log("Packages visible:", visiblePackages.length);
 
@@ -394,7 +409,7 @@ export function PackageProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       console.groupEnd();
     }
-  }, [customerId, isAdmin, user]);
+  }, [authLoading, user]);
 
   useEffect(() => {
     void refreshPackages();
