@@ -12,10 +12,15 @@ import type { User } from "@/types";
 
 // Local development uses the local backend.
 // Production uses the Vercel proxy.
-const GRAPHQL_URL =
-  import.meta.env.VITE_GRAPHQL_URL ||
-  (import.meta.env.DEV ? "http://localhost:4000/graphql" : "/api/graphql");
+const configuredGraphQLUrl = import.meta.env.VITE_GRAPHQL_URL?.trim();
 
+const GRAPHQL_URL = configuredGraphQLUrl
+  ? `${configuredGraphQLUrl.replace(/\/+$/, "").replace(/\/graphql$/i, "")}/graphql`
+  : import.meta.env.DEV
+    ? "http://localhost:4000/graphql"
+    : "/api/graphql";
+
+console.log("[AuthContext] GraphQL endpoint:", GRAPHQL_URL);
 interface BackendUser {
   id: string;
   name: string;
