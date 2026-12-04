@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { UserPlus } from "lucide-react";
+import { UserPlus, Eye, EyeOff } from "lucide-react";
 
 import AuthLayout from "@/layouts/AuthLayout";
 import Button from "@/components/Button";
@@ -23,6 +23,10 @@ export default function RegisterPage() {
 
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Password visibility
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const set =
     (key: keyof typeof form) =>
@@ -151,25 +155,81 @@ export default function RegisterPage() {
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input
-            label="Password"
-            id="reg-pass"
-            type="password"
-            required
-            placeholder="Min. 6 characters"
-            value={form.password}
-            onChange={set("password")}
-          />
+          {/* PASSWORD */}
+          <div>
+            <label
+              htmlFor="reg-pass"
+              className="mb-2 block text-sm font-medium text-charcoal-700">
+              Password
+            </label>
 
-          <Input
-            label="Confirm Password"
-            id="reg-confirm"
-            type="password"
-            required
-            placeholder="Repeat password"
-            value={form.confirm}
-            onChange={set("confirm")}
-          />
+            <div className="relative">
+              <input
+                id="reg-pass"
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={6}
+                autoComplete="new-password"
+                placeholder="Min. 6 characters"
+                value={form.password}
+                onChange={set("password")}
+                className="w-full rounded-xl border border-charcoal-200 bg-white px-4 py-3 pr-12 text-sm text-charcoal-900 outline-none transition placeholder:text-charcoal-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-charcoal-400 transition hover:text-gold-700 focus:outline-none focus:ring-2 focus:ring-gold-500/30">
+                {showPassword ? (
+                  <EyeOff className="h-5 w-5" />
+                ) : (
+                  <Eye className="h-5 w-5" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* CONFIRM PASSWORD */}
+          <div>
+            <label
+              htmlFor="reg-confirm"
+              className="mb-2 block text-sm font-medium text-charcoal-700">
+              Confirm Password
+            </label>
+
+            <div className="relative">
+              <input
+                id="reg-confirm"
+                type={showConfirmPassword ? "text" : "password"}
+                required
+                minLength={6}
+                autoComplete="new-password"
+                placeholder="Repeat password"
+                value={form.confirm}
+                onChange={set("confirm")}
+                className="w-full rounded-xl border border-charcoal-200 bg-white px-4 py-3 pr-12 text-sm text-charcoal-900 outline-none transition placeholder:text-charcoal-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                aria-label={
+                  showConfirmPassword
+                    ? "Hide confirm password"
+                    : "Show confirm password"
+                }
+                aria-pressed={showConfirmPassword}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-charcoal-400 transition hover:text-gold-700 focus:outline-none focus:ring-2 focus:ring-gold-500/30">
+                {showConfirmPassword ? (
+                  <EyeOff className="h-5 w-5" />
+                ) : (
+                  <Eye className="h-5 w-5" />
+                )}
+              </button>
+            </div>
+          </div>
         </div>
 
         {error && (

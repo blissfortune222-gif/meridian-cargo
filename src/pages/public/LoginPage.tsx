@@ -9,6 +9,8 @@ import {
   Loader2,
   ArrowLeft,
   ShieldCheck,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import * as yup from "yup";
 
@@ -20,7 +22,9 @@ import { useAuth } from "@/contexts/AuthContext";
 // Local development uses localhost.
 // Production uses the Vercel API proxy unless explicitly overridden.
 const GRAPHQL_URL =
-  import.meta.env.VITE_GRAPHQL_URL || "http://localhost:4000/graphql";
+  import.meta.env.VITE_GRAPHQL_URL ||
+  (import.meta.env.DEV ? "http://localhost:4000/graphql" : "/api/graphql");
+
 const loginSchema = yup.object({
   email: yup
     .string()
@@ -98,6 +102,7 @@ export default function LoginPage() {
   // Login state
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -109,6 +114,10 @@ export default function LoginPage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  // Password visibility
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   const [resetLoading, setResetLoading] = useState(false);
   const [resetError, setResetError] = useState("");
   const [resetMessage, setResetMessage] = useState("");
@@ -118,6 +127,8 @@ export default function LoginPage() {
     setOtp("");
     setNewPassword("");
     setConfirmPassword("");
+    setShowNewPassword(false);
+    setShowConfirmPassword(false);
     setResetError("");
     setResetMessage("");
     setResetStep("email");
@@ -130,6 +141,8 @@ export default function LoginPage() {
     setShowPasswordModal(false);
     setResetError("");
     setResetMessage("");
+    setShowNewPassword(false);
+    setShowConfirmPassword(false);
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -266,6 +279,8 @@ export default function LoginPage() {
       setOtp("");
       setNewPassword("");
       setConfirmPassword("");
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
       setResetMessage("Your password has been changed successfully.");
     } catch (err) {
       setResetError(
@@ -329,15 +344,37 @@ export default function LoginPage() {
         />
 
         <div>
-          <Input
-            label="Password"
-            id="login-password"
-            type="password"
-            required
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+          <label
+            htmlFor="login-password"
+            className="mb-2 block text-sm font-medium text-charcoal-700">
+            Password
+          </label>
+
+          <div className="relative">
+            <input
+              id="login-password"
+              type={showLoginPassword ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-xl border border-charcoal-200 bg-white px-4 py-3 pr-12 text-sm outline-none transition focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowLoginPassword((prev) => !prev)}
+              aria-label={showLoginPassword ? "Hide password" : "Show password"}
+              aria-pressed={showLoginPassword}
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-charcoal-400 transition hover:text-gold-700 focus:outline-none focus:ring-2 focus:ring-gold-500/30">
+              {showLoginPassword ? (
+                <EyeOff className="h-5 w-5" />
+              ) : (
+                <Eye className="h-5 w-5" />
+              )}
+            </button>
+          </div>
 
           <div className="mt-2 flex justify-end">
             <button
@@ -519,6 +556,7 @@ export default function LoginPage() {
                     />
                   </div>
 
+                  {/* NEW PASSWORD */}
                   <div>
                     <label
                       htmlFor="new-password"
@@ -526,19 +564,39 @@ export default function LoginPage() {
                       New password
                     </label>
 
-                    <input
-                      id="new-password"
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      minLength={8}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="At least 8 characters"
-                      className="w-full rounded-xl border border-[#355174] bg-[#142B49] px-4 py-3 text-sm text-white outline-none transition placeholder:text-blue-200/50 focus:border-[#D6B36A] focus:ring-2 focus:ring-[#D6B36A]/20"
-                    />
+                    <div className="relative">
+                      <input
+                        id="new-password"
+                        type={showNewPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="At least 8 characters"
+                        className="w-full rounded-xl border border-[#355174] bg-[#142B49] px-4 py-3 pr-12 text-sm text-white outline-none transition placeholder:text-blue-200/50 focus:border-[#D6B36A] focus:ring-2 focus:ring-[#D6B36A]/20"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((prev) => !prev)}
+                        aria-label={
+                          showNewPassword
+                            ? "Hide new password"
+                            : "Show new password"
+                        }
+                        aria-pressed={showNewPassword}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-blue-200 transition hover:text-[#D6B36A] focus:outline-none focus:ring-2 focus:ring-[#D6B36A]/30">
+                        {showNewPassword ? (
+                          <EyeOff className="h-5 w-5" />
+                        ) : (
+                          <Eye className="h-5 w-5" />
+                        )}
+                      </button>
+                    </div>
                   </div>
 
+                  {/* CONFIRM PASSWORD */}
                   <div>
                     <label
                       htmlFor="confirm-password"
@@ -546,17 +604,36 @@ export default function LoginPage() {
                       Confirm new password
                     </label>
 
-                    <input
-                      id="confirm-password"
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      minLength={8}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Enter your new password again"
-                      className="w-full rounded-xl border border-[#355174] bg-[#142B49] px-4 py-3 text-sm text-white outline-none transition placeholder:text-blue-200/50 focus:border-[#D6B36A] focus:ring-2 focus:ring-[#D6B36A]/20"
-                    />
+                    <div className="relative">
+                      <input
+                        id="confirm-password"
+                        type={showConfirmPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Enter your new password again"
+                        className="w-full rounded-xl border border-[#355174] bg-[#142B49] px-4 py-3 pr-12 text-sm text-white outline-none transition placeholder:text-blue-200/50 focus:border-[#D6B36A] focus:ring-2 focus:ring-[#D6B36A]/20"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        aria-label={
+                          showConfirmPassword
+                            ? "Hide confirm password"
+                            : "Show confirm password"
+                        }
+                        aria-pressed={showConfirmPassword}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-blue-200 transition hover:text-[#D6B36A] focus:outline-none focus:ring-2 focus:ring-[#D6B36A]/30">
+                        {showConfirmPassword ? (
+                          <EyeOff className="h-5 w-5" />
+                        ) : (
+                          <Eye className="h-5 w-5" />
+                        )}
+                      </button>
+                    </div>
                   </div>
 
                   <button

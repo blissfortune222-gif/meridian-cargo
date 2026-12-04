@@ -16,7 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 const GRAPHQL_URL = import.meta.env.VITE_GRAPHQL_URL;
 
 // Replace this with the actual MongoDB _id of your admin account.
-const ADMIN_USER_ID = "6b0f4bd3ef419025e45b82a5";
+const ADMIN_USER_ID = "6b116f5e562cd1a6d8857188";
 interface Message {
   id: string;
   conversationId: string;
